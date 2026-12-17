@@ -1,0 +1,17 @@
+<service>
+  <id>ApiBooking</id>
+  <name>API Booking (GANZ / Blue Pacific)</name>
+  <description>API de integración GANZ / Blue Pacific / DB Gateway</description>
+  <workingdirectory>%BASE%</workingdirectory>
+  <executable>%BASE%\.venv\Scripts\python.exe</executable>
+  <arguments>-m uvicorn app.main:app --host 127.0.0.1 --port 8077 --workers 2</arguments>
+  <startmode>Automatic</startmode>
+  <onfailure action="restart" delay="5 sec"/>
+  <onfailure action="restart" delay="30 sec"/>
+  <resetfailure>1 hour</resetfailure>
+  <logpath>%BASE%\logs</logpath>
+  <log mode="roll-by-size">
+    <sizeThreshold>10240</sizeThreshold>
+    <keepFiles>5</keepFiles>
+  </log>
+</service>

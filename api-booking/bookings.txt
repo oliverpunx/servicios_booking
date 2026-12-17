@@ -1,0 +1,2 @@
+# Un booking por linea. Las lineas que empiezan con # se ignoran.
+EBKG19301274

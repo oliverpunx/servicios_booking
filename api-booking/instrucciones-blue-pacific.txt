@@ -1,0 +1,28 @@
+El token de acceso al ambiente de pruebas (DEV) para iniciar la integración descrita en la documentación enviada.
+
+Seleccionar Authorization → Bearer Token y pegar el siguiente token completo, sin comillas:
+
+eyJhbGciOiJIUzUxMiJ9.eyJzdWIiOiJCTFVFIFBBQ0lGSUMgQ09SUE9SQVRFIiwiZW52IjoiZGV2ZWxvcG1lbnQiLCJleHAiOjMyNTAzNjk4MDAwLCJpYXQiOjE3OTU1NDQ5MTgsInNwYWNlIjp7InR5cGUiOjIsImlkIjozMCwibmFtZSI6IkJMVUUgUEFDSUZJQyBDT1JQT1JBVEUifX0.Q5RCCT4kxg66ZyDx9dYEXtG2HIEqZI0LCAAOylAh6in0pwHfQYC9ksWe8kaf9A_F0yZ2TVnaACNimyhsACVYbg
+
+*************************Bookings de ejemplo**************************
+
+Orden BPC12807 · Booking GYEA57396200 · HBL BLU20261637
+GET https://boot-dev.logihub.com/public/integrations/orders/GYEA57396200
+
+Orden BPC12736 · Booking GYEA24719000 · HBL BLU20261640
+GET https://boot-dev.logihub.com/public/integrations/orders/GYEA24719000
+
+Orden BPC12735 · Booking GYEA37431600 · HBL BLU20261636
+GET https://boot-dev.logihub.com/public/integrations/orders/GYEA37431600
+
+También validamos el booking 6476672330 (orden BPC12847): responde HTTP 200 con hbl: null y cod_containers: [], 
+ya que todavía no tiene esos datos registrados. Pueden utilizarlo como ejemplo de consulta sin HBL.
+
+**************************************************************************
+
+El GET se consulta por número de booking y no requiere cuerpo. 
+El HBL se devuelve en la respuesta.
+
+Para las actualizaciones por POST se utiliza el HBL, según la guía enviada; por ejemplo:
+POST https://boot-dev.logihub.com/public/integrations/orders/BLU20261637
+Con el mismo Bearer Token y el cuerpo JSON descrito en la documentación. Esta validación corresponde a las consultas GET
