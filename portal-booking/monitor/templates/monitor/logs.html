@@ -1,0 +1,29 @@
+{% extends "monitor/base.html" %}{% load portal_tags %}
+{% block title %}Logs{% endblock %}
+{% block content %}
+<h1>Logs de la API</h1>
+<form method="get" class="filters">
+  <label>Archivo {{ form.archivo }}</label>
+  {% if key == "api" and rotations %}<label>Versión <select name="rotado"><option value="">Actual</option>{% for r in rotations %}<option value="{{ r }}" {% if form.rotado.value|stringformat:"s" == r|stringformat:"s" %}selected{% endif %}>api-ganz.log.{{ r }}</option>{% endfor %}</select></label>{% endif %}
+  <label>Nivel {{ form.nivel }}</label>
+  <label>Texto <input type="text" name="texto" value="{{ form.texto.value|default:'' }}" maxlength="120"></label>
+  <label>Booking <input type="text" name="booking" value="{{ form.booking.value|default:'' }}" maxlength="60"></label>
+  <label>Desde {{ form.desde }}</label>
+  <label>Hasta {{ form.hasta }}</label>
+  <button type="submit">Filtrar</button>
+  {% if form.errors %}<span class="error">Revise los filtros.</span>{% endif %}
+</form>
+<section class="card">
+  {% if error %}<p class="error">{{ error }}</p>{% endif %}
+  <p class="muted">{{ total }} entrada(s), de la más reciente a la más antigua. Los secretos (tokens, claves) se ocultan.</p>
+  {% for e in page.object_list %}
+  <div class="entry {{ e.level|level_class }}">
+    <span class="ts">{{ e.ts|date:"d/m/Y H:i:s" }}</span> <span class="lvl">{{ e.level }}</span>
+    <span class="msg">{{ e.message }}</span>
+    {% if e.extra %}<details><summary>{{ e.extra|length }} línea(s) más</summary><pre class="log">{% for l in e.extra %}{{ l }}
+{% endfor %}</pre></details>{% endif %}
+  </div>
+  {% empty %}{% if not error %}<p class="muted">No hay entradas con este filtro.</p>{% endif %}{% endfor %}
+  {% include "monitor/_pager.html" %}
+</section>
+{% endblock %}

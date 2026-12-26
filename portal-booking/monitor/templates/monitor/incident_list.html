@@ -1,0 +1,22 @@
+{% extends "monitor/base.html" %}
+{% block title %}Incidencias{% endblock %}
+{% block content %}
+<div class="head-row">
+  <h1>Incidencias</h1>
+  {% if user_can_edit %}<form method="post" action="{% url 'monitor:sync_now' %}">{% csrf_token %}<button type="submit">Sincronizar ahora</button></form>{% endif %}
+</div>
+<form method="get" class="filters">
+  <label>Estado {{ form.estado }}</label>
+  <label>Proveedor <input type="text" name="proveedor" value="{{ form.proveedor.value|default:'' }}" list="proveedores" maxlength="40"></label>
+  <datalist id="proveedores">{% for p in providers %}<option value="{{ p }}">{% endfor %}</datalist>
+  <label>Tipo {{ form.tipo }}</label>
+  <label>Booking <input type="text" name="booking" value="{{ form.booking.value|default:'' }}" maxlength="60"></label>
+  <button type="submit">Filtrar</button>
+  {% if form.errors %}<span class="error">Revise los filtros.</span>{% endif %}
+</form>
+<section class="card">
+  <p class="muted">{{ page.paginator.count }} incidencia(s).</p>
+  {% include "monitor/_incident_table.html" with incidents=page.object_list %}
+  {% include "monitor/_pager.html" %}
+</section>
+{% endblock %}

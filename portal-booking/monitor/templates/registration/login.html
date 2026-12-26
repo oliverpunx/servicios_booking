@@ -1,0 +1,17 @@
+{% extends "monitor/base.html" %}
+{% block title %}Ingresar{% endblock %}
+{% block content %}
+<section class="card login">
+  <h1>Ingresar</h1>
+  <form method="post" autocomplete="off">{% csrf_token %}
+    {% if form.non_field_errors %}<p class="error">{{ form.non_field_errors.0 }}</p>{% endif %}
+    <label for="id_username">Usuario</label>
+    <input type="text" name="username" id="id_username" maxlength="150" required autofocus autocapitalize="none">
+    <label for="id_password">Contraseña</label>
+    <input type="password" name="password" id="id_password" required autocomplete="current-password">
+    <input type="hidden" name="next" value="{{ next }}">
+    <button type="submit">Ingresar</button>
+  </form>
+  <p class="muted">Tras varios intentos fallidos el acceso se bloquea temporalmente.</p>
+</section>
+{% endblock %}

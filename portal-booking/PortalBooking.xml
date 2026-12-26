@@ -1,0 +1,17 @@
+<service>
+  <id>PortalBooking</id>
+  <name>Portal de monitoreo API Booking</name>
+  <description>Portal Django de logs e incidencias de la API GANZ / Blue Pacific (solo lectura de la API)</description>
+  <workingdirectory>%BASE%</workingdirectory>
+  <executable>%BASE%\.venv\Scripts\python.exe</executable>
+  <arguments>-m waitress --listen=127.0.0.1:8078 --threads=4 --ident=portal portal.wsgi:application</arguments>
+  <startmode>Automatic</startmode>
+  <onfailure action="restart" delay="5 sec"/>
+  <onfailure action="restart" delay="30 sec"/>
+  <resetfailure>1 hour</resetfailure>
+  <logpath>%BASE%\logs</logpath>
+  <log mode="roll-by-size">
+    <sizeThreshold>10240</sizeThreshold>
+    <keepFiles>5</keepFiles>
+  </log>
+</service>

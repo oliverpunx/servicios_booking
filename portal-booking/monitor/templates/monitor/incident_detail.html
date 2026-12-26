@@ -1,0 +1,51 @@
+{% extends "monitor/base.html" %}{% load portal_tags %}
+{% block title %}Incidencia #{{ inc.pk }}{% endblock %}
+{% block content %}
+<p><a href="{% url 'monitor:incident_list' %}">‹ Incidencias</a></p>
+<h1>Incidencia #{{ inc.pk }} <span class="badge {{ inc.status|badge }}">{{ inc.get_status_display }}</span></h1>
+<section class="card">
+  <h2>{{ inc.title }}</h2>
+  <dl class="kv">
+    <dt>Proveedor</dt><dd>{{ inc.provider }}</dd>
+    <dt>Proceso</dt><dd>{{ inc.process }}</dd>
+    <dt>Booking</dt><dd class="mono">{{ inc.booking|default:"—" }}
+      {% if inc.booking and user_can_backups %} · <a href="{% url 'monitor:backup_search' %}?booking={{ inc.booking|urlencode }}">ver en respaldos</a>{% endif %}
+      {% if inc.booking %} · <a href="{% url 'monitor:logs' %}?archivo=api&amp;booking={{ inc.booking|urlencode }}">ver en el log</a>{% endif %}</dd>
+    <dt>Tipo</dt><dd>{{ inc.get_category_display }}</dd>
+    <dt>Ocurrencias</dt><dd>{{ inc.occurrences }} (primera {{ inc.first_seen|date:"d/m/Y H:i" }}, última {{ inc.last_seen|date:"d/m/Y H:i" }})</dd>
+    <dt>Responsable</dt><dd>{{ inc.assigned_to|default:"—" }}</dd>
+    {% if inc.resolved_at %}<dt>Cerrada</dt><dd>{{ inc.resolved_at|date:"d/m/Y H:i" }} {% if inc.auto_resolved %}(automáticamente){% elif inc.resolved_by %}por {{ inc.resolved_by }}{% endif %}</dd>{% endif %}
+  </dl>
+  <h3>Último detalle</h3>
+  <pre class="log">{{ inc.last_detail }}</pre>
+</section>
+
+{% if user_can_edit %}
+<section class="card">
+  <h2>Actualizar</h2>
+  <form method="post" action="{% url 'monitor:incident_update' inc.pk %}" class="stack">{% csrf_token %}
+    <label>{{ form.status.label }} {{ form.status }}</label>
+    <label>{{ form.assigned_to.label }} {{ form.assigned_to }}</label>
+    <label>{{ form.note.label }} {{ form.note }}</label>
+    <button type="submit">Guardar</button>
+  </form>
+</section>
+{% endif %}
+
+<section class="card">
+  <h2>Comentarios</h2>
+  {% for n in notes %}<div class="note"><div class="muted">{{ n.author|default:"—" }} · {{ n.created_at|date:"d/m/Y H:i" }}</div><p class="pre">{{ n.text }}</p></div>
+  {% empty %}<p class="muted">Sin comentarios.</p>{% endfor %}
+</section>
+
+<section class="card">
+  <h2>Historial</h2>
+  <ul class="events">{% for e in events %}<li><span class="muted">{{ e.created_at|date:"d/m/Y H:i" }}</span> {{ e.description }}{% if e.user %} — {{ e.user }}{% endif %}</li>{% endfor %}</ul>
+</section>
+
+<section class="card">
+  <h2>Últimas apariciones en los logs</h2>
+  {% for o in occurrences %}<div class="occ"><div class="muted">{{ o.seen_at|date:"d/m/Y H:i:s" }} · {{ o.source }}</div><pre class="log">{{ o.text }}</pre></div>
+  {% empty %}<p class="muted">Sin apariciones guardadas.</p>{% endfor %}
+</section>
+{% endblock %}

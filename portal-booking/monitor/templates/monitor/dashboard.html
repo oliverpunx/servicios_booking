@@ -1,0 +1,55 @@
+{% extends "monitor/base.html" %}{% load portal_tags %}
+{% block title %}Tablero{% endblock %}
+{% block content %}
+<div class="head-row">
+  <h1>Tablero</h1>
+  {% if user_can_edit %}<form method="post" action="{% url 'monitor:sync_now' %}">{% csrf_token %}
+    <input type="hidden" name="next_page" value="dashboard"><button type="submit">Sincronizar incidencias ahora</button></form>{% endif %}
+</div>
+<section class="grid">
+  <div class="card stat">
+    <span class="label">API (servicio ApiBooking)</span>
+    <span class="value"><span class="badge {% if health.ok %}b-green{% else %}b-red{% endif %}">{% if health.ok %}Responde{% else %}No responde{% endif %}</span></span>
+    <span class="muted">{{ health.detail }}</span>
+  </div>
+  <div class="card stat">
+    <span class="label">Incidencias pendientes</span>
+    <span class="value big">{{ pending_total }}</span>
+    <a href="{% url 'monitor:incident_list' %}">Ver incidencias</a>
+  </div>
+</section>
+
+<section class="card">
+  <h2>Tareas programadas (según sus logs)</h2>
+  <table>
+    <thead><tr><th>Proceso</th><th>Última ejecución</th><th>Estado</th><th>Ejecuciones 24 h</th><th>BL/bookings con error 24 h</th><th>Último resultado</th></tr></thead>
+    <tbody>{% for s in scripts %}
+    <tr>
+      <td>{{ s.label }}<div class="muted">{{ s.key }}.ps1</div></td>
+      <td>{% if s.last %}{{ s.last|date:"d/m/Y H:i" }}{% if s.stale %} <span class="badge b-amber" title="Más de 2 horas sin ejecutarse">atrasada</span>{% endif %}{% else %}—{% endif %}</td>
+      <td><span class="badge {{ s.status|badge }}">{{ s.status }}</span></td>
+      <td class="num">{{ s.runs_24h }}</td>
+      <td class="num">{{ s.errors_24h }}</td>
+      <td class="mono small">{{ s.last_text|truncatechars:140 }}</td>
+    </tr>{% endfor %}</tbody>
+  </table>
+</section>
+
+<section class="card">
+  <h2>Incidencias por proveedor</h2>
+  {% if by_provider %}
+  <table>
+    <thead><tr><th>Proveedor</th><th>Pendientes</th><th>Nuevas 24 h</th><th>Resueltas 7 días</th></tr></thead>
+    <tbody>{% for p in by_provider %}
+    <tr><td><a href="{% url 'monitor:incident_list' %}?proveedor={{ p.provider|urlencode }}">{{ p.provider }}</a></td>
+      <td class="num">{{ p.pendientes }}</td><td class="num">{{ p.nuevas_24h }}</td><td class="num">{{ p.resueltas_7d }}</td></tr>
+    {% endfor %}</tbody>
+  </table>
+  {% else %}<p class="muted">Todavía no hay incidencias. Se crean al sincronizar los logs de la API.</p>{% endif %}
+</section>
+
+<section class="card">
+  <h2>Pendientes más recientes</h2>
+  {% include "monitor/_incident_table.html" with incidents=recent %}
+</section>
+{% endblock %}

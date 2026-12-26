@@ -1,0 +1,19 @@
+{% extends "monitor/base.html" %}
+{% block title %}Respaldos{% endblock %}
+{% block content %}
+<h1>Respaldos de la API</h1>
+<p class="muted">Lo que la API envió y recibió en cada ejecución (30 días). Contienen datos de clientes: cada consulta queda registrada en la auditoría.</p>
+<form method="get" action="{% url 'monitor:backup_search' %}" class="filters">
+  <label>Buscar un booking <input type="text" name="booking" required minlength="3" maxlength="60"></label>
+  <button type="submit">Buscar</button>
+</form>
+{% for f in folders %}
+<section class="card">
+  <h2>{{ f.label }} <span class="muted">({{ f.count }} archivos)</span></h2>
+  {% if f.files %}<table><thead><tr><th>Ejecución</th><th>Tamaño</th></tr></thead><tbody>
+  {% for x in f.files %}<tr><td><a href="{% url 'monitor:backup_file' f.key x.name %}">{{ x.name }}</a></td><td class="num">{{ x.size|filesizeformat }}</td></tr>{% endfor %}
+  </tbody></table>{% if f.count > 60 %}<p class="muted">Se muestran los 60 más recientes.</p>{% endif %}
+  {% else %}<p class="muted">Sin archivos.</p>{% endif %}
+</section>
+{% endfor %}
+{% endblock %}

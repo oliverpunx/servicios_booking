@@ -299,6 +299,12 @@ BL draft: `confirma-bl` debe sacar la fila de `consulta-bl` para no reenviarlo.
   `POST /api/v1/bl`. `info_notify_extra` NULL se envía vacío.
 - En `containers`, los números pueden venir como texto y con coma decimal (`1234,50`); no vacíos ni con
   separador de miles.
+- `containers` acepta saltos de línea reales (`CHR(10)` de Oracle) dentro de los textos (p. ej. la descripción);
+  cualquier otro error de formato del JSON se rechaza (GANZ y Blue Pacific).
+- Si `containers` no es JSON válido, el log (`sync-bl.log` y `api-ganz.log`) indica el motivo, la posición y el campo
+  donde falla, sin valores; p. ej. `... (carácter 141), después del campo "peso_bruto"` (típico: decimal con coma,
+  `26560,1`, por la configuración regional de Oracle; en JSON va con punto). La fila completa queda en el respaldo
+  `data/ganz-bl` como `not_sent`, también para GANZ.
 - Sin `DBGW_BL_RESULT_SLUG` el endpoint responde 503 y no crea nada (evita BL duplicados en GANZ).
 - **BL ya existente:** GANZ responde con error en `POST /bl` si ya existe un BL para ese booking. Si ese error
   coincide con `GANZ_BL_EXISTS_STATUS` (código HTTP) y/o `GANZ_BL_EXISTS_TEXT` (texto o código de error, sin

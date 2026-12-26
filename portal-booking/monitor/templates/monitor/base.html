@@ -1,0 +1,32 @@
+{% load static %}<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Portal{% endblock %} · Monitoreo APIs</title>
+<link rel="stylesheet" href="{% static 'monitor/portal.css' %}">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="{% url 'monitor:dashboard' %}">Monitoreo · GANZ y Blue Pacific</a>
+  {% if user.is_authenticated %}
+  <nav>
+    <a href="{% url 'monitor:dashboard' %}" {% if request.resolver_match.url_name == 'dashboard' %}aria-current="page"{% endif %}>Tablero</a>
+    <a href="{% url 'monitor:incident_list' %}" {% if 'incident' in request.resolver_match.url_name %}aria-current="page"{% endif %}>Incidencias</a>
+    <a href="{% url 'monitor:logs' %}" {% if request.resolver_match.url_name == 'logs' %}aria-current="page"{% endif %}>Logs</a>
+    {% if user_can_backups %}<a href="{% url 'monitor:backup_index' %}" {% if 'backup' in request.resolver_match.url_name %}aria-current="page"{% endif %}>Respaldos</a>{% endif %}
+    <a href="{% url 'monitor:doc_index' %}" {% if 'doc' in request.resolver_match.url_name %}aria-current="page"{% endif %}>Documentación</a>
+    {% if user.is_superuser %}<a href="{{ admin_path }}">Administración</a>{% endif %}
+  </nav>
+  <form class="logout" method="post" action="{% url 'monitor:logout' %}">{% csrf_token %}
+    <span class="who">{{ user.get_username }}</span><button type="submit" class="link">Salir</button>
+  </form>
+  {% endif %}
+</header>
+<main>
+  {% if messages %}<ul class="messages">{% for m in messages %}<li class="msg-{{ m.tags }}">{{ m }}</li>{% endfor %}</ul>{% endif %}
+  {% block content %}{% endblock %}
+</main>
+<footer>Portal de monitoreo · solo lectura de la API · {% now "d/m/Y H:i" %}</footer>
+</body>
+</html>

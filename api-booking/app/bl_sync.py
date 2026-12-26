@@ -34,6 +34,7 @@ from .config import get_settings, normalize_provider
 from .dbgateway_client import dbgateway_client
 from .ganz_client import GanzError, ganz_client
 from .ganz_snapshot import save_execution
+from .json_tools import parse_containers
 from .providers import is_enabled
 from .schemas import BLIn
 from .shipments_sync import ECUADOR_TZ, PROVIDER_PARAM, _coerce, current_tstamp
@@ -106,10 +107,9 @@ def build_bl(row: dict[str, Any]) -> BLIn:
         value = lowered[field]
         if field == "containers":
             if isinstance(value, str):
-                try:
-                    value = json.loads(value)
-                except ValueError:
-                    raise HTTPException(status_code=422, detail="containers no es un JSON válido")
+                # Acepta saltos de línea reales (CHR(10) de Oracle) dentro de los textos; otro error de formato
+                # -> 422 con el motivo, la posición y el campo (sin valores).
+                value = parse_containers(value)
             if isinstance(value, dict):
                 value = [value]
             value = _normalize_containers(value)
@@ -255,14 +255,17 @@ class _Rejected(Exception):
     """El BL no fue aceptado (rechazo del proveedor o no se pudo enviar): se conserva para el respaldo
     lo que se armó, lo que se envió y lo que respondió el proveedor."""
     def __init__(self, exc: HTTPException, body: dict[str, Any] | None, error: dict[str, Any],
-                 extra: dict[str, Any], calls: list[dict[str, Any]] | None = None):
+                 extra: dict[str, Any], calls: list[dict[str, Any]] | None = None, outcome: str | None = None):
         super().__init__(str(exc.detail))
         self.exc, self.body, self.error, self.extra, self.calls = exc, body, error, extra, calls
+        self._outcome = outcome
 
     @property
     def outcome(self) -> str:
         """rejected: el proveedor respondió con error; no_response: se intentó enviar pero no hubo respuesta
         (timeout/conexión: pudo haberlo recibido); not_sent: no llegó a enviarse."""
+        if self._outcome:
+            return self._outcome
         if self.calls is None:  # GANZ: _Rejected solo cuando GANZ respondió con error
             return "rejected" if self.body is not None else "not_sent"
         posts = [c for c in self.calls if c.get("method") == "POST"]
@@ -273,7 +276,11 @@ class _Rejected(Exception):
 
 async def _send_ganz(row: dict[str, Any], booking: str) -> _Sent:
     settings = get_settings()
-    body = build_bl(row).model_dump()
+    try:
+        body = build_bl(row).model_dump()
+    except HTTPException as exc:
+        # Datos inválidos en consulta-bl: no se envía; queda en el respaldo con su fila de origen.
+        raise _Rejected(exc, None, {"detail": str(exc.detail)}, {}, outcome="not_sent")
     try:
         payload = await ganz_client.call("POST", settings.ganz_bl_url, json_body=body)
         logger.info("BL creado en GANZ booking=%s contenedores=%s", booking, len(body["containers"]))
@@ -286,6 +293,11 @@ async def _send_ganz(row: dict[str, Any], booking: str) -> _Sent:
             return _Sent("exists", body, _json_or_none(gexc.upstream_body))
         raise _Rejected(gexc, body, {"status": gexc.upstream_status,
                                      "response": _json_or_none(gexc.upstream_body) or gexc.upstream_body}, {})
+    except HTTPException as exc:
+        # Sin respuesta de GANZ (timeout 504 / conexión 502): pudo haberlo recibido. Otro (p. ej. configuración):
+        # no se envió.
+        raise _Rejected(exc, body, {"detail": str(exc.detail)}, {},
+                        outcome="no_response" if exc.status_code in (502, 504) else "not_sent")
 
 
 async def _send_bluepacific(row: dict[str, Any], booking: str) -> _Sent:
@@ -397,8 +409,8 @@ async def sync_pending_bls() -> dict[str, Any]:
                                "(pudo haberlo recibido: revisar antes de reintentar)", booking, provider,
                                rej.exc.status_code)
             else:
-                logger.warning("BL no enviado booking=%s proveedor=%s status=%s", booking, provider,
-                               rej.exc.status_code)
+                logger.warning("BL no enviado booking=%s proveedor=%s status=%s detalle=%s", booking, provider,
+                               rej.exc.status_code, rej.exc.detail)
             results.append(entry)
             # Se guarda la fila de origen, lo armado/enviado y lo que respondió el proveedor.
             rejected = {
@@ -413,9 +425,15 @@ async def sync_pending_bls() -> dict[str, Any]:
             snapshots.append(rejected)
             continue
         except HTTPException as exc:
-            logger.warning("BL falló booking=%s proveedor=%s status=%s", booking, provider, exc.status_code)
+            logger.warning("BL falló booking=%s proveedor=%s status=%s detalle=%s", booking, provider,
+                           exc.status_code, exc.detail)
             _provider_error(entry, exc)
             results.append(entry)
+            # Datos de la fila que impiden enviarla (sin proveedor, proveedor sin integración...): al respaldo.
+            snapshots.append({"booking": booking, "proveedor": provider, "source_row": row,
+                              "sent_at": datetime.now(ECUADOR_TZ).isoformat(timespec="seconds"),
+                              "action": "not_sent", "provider_error": {"detail": str(exc.detail)},
+                              "result": {k: v for k, v in entry.items() if k != "booking"}})
             continue
         except Exception:
             logger.exception("Error inesperado con el BL booking=%s proveedor=%s", booking, provider)

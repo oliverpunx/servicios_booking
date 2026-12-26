@@ -1,0 +1,13 @@
+{% extends "monitor/base.html" %}{% load portal_tags %}
+{% block title %}{{ item.booking }}{% endblock %}
+{% block content %}
+<p><a href="{% url 'monitor:backup_file' key name %}">‹ {{ name }}</a></p>
+<h1>{{ item.booking }} <span class="muted">{{ item.proveedor }}</span>
+  {% if item.action %}<span class="badge {{ item.action|badge }}">{{ item.action }}</span>{% endif %}</h1>
+{% if item.detail %}<p class="card">{{ item.detail }}</p>{% endif %}
+{% if calls %}<section class="card"><h2>Llamadas exactas a Blue Pacific</h2>
+  {% for c in calls %}<details {% if forloop.last %}open{% endif %}><summary>Llamada {{ forloop.counter }}</summary><pre class="log">{{ c }}</pre></details>{% endfor %}
+</section>{% endif %}
+{% for title, body in sections %}<section class="card"><h2>{{ title }}</h2><pre class="log">{{ body }}</pre></section>{% endfor %}
+<section class="card"><h2>Otros datos</h2><pre class="log">{{ rest }}</pre></section>
+{% endblock %}

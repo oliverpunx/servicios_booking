@@ -34,6 +34,7 @@ from .bluepacific_schemas import BPUpdateIn
 from .config import get_settings
 from .dbgateway_client import dbgateway_client
 from .ganz_snapshot import save_execution
+from .json_tools import parse_containers
 from .providers import disabled_summary, ensure_enabled, is_enabled
 from .shipments_sync import BOOKING_RE, ECUADOR_TZ, PROVIDER_PARAM, build_params, current_tstamp, pending_params
 
@@ -253,14 +254,18 @@ _BP_IGNORED_EMPTY = re.compile(r'("(?:num_paquetes|measurement)"\s*:\s*)(?=[,}\]
 
 
 def _parse_bp_containers(text: str) -> Any:
-    value = _json_or_none(text)
-    if value is None:
-        repaired, n = _BP_IGNORED_EMPTY.subn(r"\1null", text)
-        if n:
-            value = _json_or_none(repaired)
-            if value is not None:
-                logger.info("containers con num_paquetes/measurement vacíos: se ignoran para Blue Pacific")
-    return value
+    """Como parse_containers, y además ignora num_paquetes/measurement vacíos (Blue Pacific no los usa).
+    Si sigue sin ser JSON válido: 422 con el motivo, la posición y el campo (sin valores)."""
+    label = "containers / ListaContenedores"
+    repaired, n = _BP_IGNORED_EMPTY.subn(r"\1null", text)
+    if not n:
+        return parse_containers(text, label)
+    try:
+        return parse_containers(text, label)
+    except HTTPException:
+        value = parse_containers(repaired, label)  # error, si persiste, sobre el texto ya sin esos vacíos
+        logger.info("containers con num_paquetes/measurement vacíos: se ignoran para Blue Pacific")
+        return value
 
 
 def _pick(values: dict[str, Any], bp_field: str, ganz_name: str) -> Any:
@@ -289,8 +294,6 @@ def build_bp_bl(row: dict[str, Any]) -> BPUpdateIn:
         containers = []
     elif isinstance(containers, str):
         containers = _parse_bp_containers(containers)
-        if containers is None:
-            raise HTTPException(status_code=422, detail="containers / ListaContenedores no es un JSON válido")
     if isinstance(containers, dict):
         containers = [containers]
     if not isinstance(containers, list):

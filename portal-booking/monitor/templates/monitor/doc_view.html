@@ -1,0 +1,9 @@
+{% extends "monitor/base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<p><a href="{% url 'monitor:doc_index' %}">‹ Documentación</a></p>
+<div class="doc-layout">
+  {% if toc %}<nav class="toc card"><strong>Contenido</strong><ul>{% for level, anchor, text in toc %}<li class="toc-{{ level }}"><a href="#{{ anchor }}">{{ text }}</a></li>{% endfor %}</ul></nav>{% endif %}
+  <article class="card markdown">{{ html }}</article>
+</div>
+{% endblock %}

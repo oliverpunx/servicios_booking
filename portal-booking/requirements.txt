@@ -1,0 +1,7 @@
+# Dependencias directas del portal (versiones fijadas). Para instalar en producción use requirements-lock.txt.
+Django==6.1.4
+waitress==3.0.2
+whitenoise==6.12.0
+markdown-it-py==4.4.0
+python-dotenv==1.2.4
+tzdata==2026.6

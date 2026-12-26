@@ -1,0 +1,4 @@
+{% extends "monitor/base.html" %}
+{% block title %}Error {{ code }}{% endblock %}
+{% block content %}<section class="card"><h1>Error {{ code }}</h1><p>{{ message }}</p>
+<p><a href="{% url 'monitor:dashboard' %}">Volver al tablero</a></p></section>{% endblock %}

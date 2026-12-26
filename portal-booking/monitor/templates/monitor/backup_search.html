@@ -1,0 +1,22 @@
+{% extends "monitor/base.html" %}{% load portal_tags %}
+{% block title %}Buscar booking{% endblock %}
+{% block content %}
+<p><a href="{% url 'monitor:backup_index' %}">‹ Respaldos</a></p>
+<h1>Buscar un booking en los respaldos</h1>
+<form method="get" class="filters">
+  <label>Booking <input type="text" name="booking" value="{{ form.booking.value|default:'' }}" required minlength="3" maxlength="60"></label>
+  <button type="submit">Buscar</button>
+</form>
+{% if form.is_bound and form.is_valid %}<section class="card">
+  <p class="muted">{{ hits|length }} registro(s) en los respaldos de los últimos 30 días.</p>
+  {% if hits %}<table><thead><tr><th>Respaldo</th><th>Ejecución</th><th>Proveedor</th><th>Acción</th><th>Resultado</th><th>Detalle</th></tr></thead><tbody>
+  {% for h in hits %}<tr>
+    <td>{{ h.folder }}</td>
+    <td><a href="{% url 'monitor:backup_item' h.key h.file h.index %}">{{ h.file }}</a></td>
+    <td>{{ h.proveedor|default:"—" }}</td>
+    <td>{% if h.action %}<span class="badge {{ h.action|badge }}">{{ h.action }}</span>{% else %}—{% endif %}</td>
+    <td><span class="badge {{ h.status|badge }}">{{ h.status|default:"—" }}</span></td>
+    <td class="small">{{ h.detail|truncatechars:160 }}</td>
+  </tr>{% endfor %}</tbody></table>{% endif %}
+</section>{% endif %}
+{% endblock %}

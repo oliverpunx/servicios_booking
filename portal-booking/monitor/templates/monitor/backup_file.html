@@ -1,0 +1,20 @@
+{% extends "monitor/base.html" %}{% load portal_tags %}
+{% block title %}{{ name }}{% endblock %}
+{% block content %}
+<p><a href="{% url 'monitor:backup_index' %}">‹ Respaldos</a></p>
+<h1>{{ label }}: {{ name }}</h1>
+<section class="card">
+  <table><thead><tr><th>#</th><th>Booking</th><th>Proveedor</th><th>Acción</th><th>Resultado</th><th>Detalle</th><th>Fecha</th></tr></thead><tbody>
+  {% for r in rows %}<tr>
+    <td><a href="{% url 'monitor:backup_item' key name r.index %}">{{ r.index }}</a></td>
+    <td class="mono"><a href="{% url 'monitor:backup_item' key name r.index %}">{{ r.booking }}</a></td>
+    <td>{{ r.proveedor|default:"—" }}</td>
+    <td>{% if r.action %}<span class="badge {{ r.action|badge }}">{{ r.action }}</span>{% else %}—{% endif %}</td>
+    <td><span class="badge {{ r.status|badge }}">{{ r.status|default:"—" }}</span></td>
+    <td class="small">{{ r.detail|truncatechars:160 }}</td>
+    <td>{{ r.sent_at }}</td>
+  </tr>{% empty %}<tr><td colspan="7" class="muted">Sin registros.</td></tr>{% endfor %}
+  </tbody></table>
+</section>
+<section class="card"><h2>Ejecución</h2><pre class="log">{{ execution }}</pre></section>
+{% endblock %}

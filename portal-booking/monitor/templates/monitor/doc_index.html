@@ -1,0 +1,9 @@
+{% extends "monitor/base.html" %}
+{% block title %}Documentación{% endblock %}
+{% block content %}
+<h1>Documentación</h1>
+<section class="card"><ul class="doclist">
+{% for key, title, exists in docs %}<li>{% if exists %}<a href="{% url 'monitor:doc_view' key %}">{{ title }}</a>{% else %}{{ title }} <span class="muted">(no encontrado)</span>{% endif %}</li>{% endfor %}
+</ul>
+<p class="muted">Los documentos de la API se leen directamente de su carpeta, así que siempre muestran la versión instalada.</p></section>
+{% endblock %}

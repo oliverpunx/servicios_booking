@@ -1,0 +1,16 @@
+{% load portal_tags %}{% if incidents %}
+<table>
+  <thead><tr><th>#</th><th>Proveedor</th><th>Booking</th><th>Incidencia</th><th>Estado</th><th>Veces</th><th>Última vez</th><th>Responsable</th></tr></thead>
+  <tbody>{% for i in incidents %}
+  <tr>
+    <td><a href="{% url 'monitor:incident_detail' i.pk %}">{{ i.pk }}</a></td>
+    <td>{{ i.provider }}</td>
+    <td class="mono">{{ i.booking|default:"—" }}</td>
+    <td><a href="{% url 'monitor:incident_detail' i.pk %}">{{ i.title|truncatechars:110 }}</a><div class="muted">{{ i.get_category_display }}</div></td>
+    <td><span class="badge {{ i.status|badge }}">{{ i.get_status_display }}</span>{% if i.auto_resolved %}<div class="muted">automática</div>{% endif %}</td>
+    <td class="num">{{ i.occurrences }}</td>
+    <td>{{ i.last_seen|date:"d/m/Y H:i" }}</td>
+    <td>{{ i.assigned_to|default:"—" }}</td>
+  </tr>{% endfor %}</tbody>
+</table>
+{% else %}<p class="muted">No hay incidencias con este filtro.</p>{% endif %}
